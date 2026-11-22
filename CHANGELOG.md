@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.17 - 2026-11-21
+
+- `core`: `AnalyticsSink.setUserProperties(properties)` (propriedades duráveis com o tipo guardado em `AnalyticsValue`:
+  `Text`, `Integer`, `Decimal`, `Flag`; no Mixpanel um booleano continua booleano, e o destino que só aceita texto
+  recebe o `text`, `Flag(true)` → `"true"`, em ordem de nome) e `setUserProfile(properties)` (o perfil da pessoa no
+  destino que tem um, o `people.set` do Mixpanel; o que vai nele é decisão do app). Os dois têm implementação padrão,
+  então nenhum destino existente quebra. O `CompositeAnalyticsSink` repassa e o `UserSwitchSink` segue a chave: o que foi
+  dado com ela desligada não é reentregue quando ela volta (só o id é), como no hub do iOS.
+- `mixpanel`: `registerSuperProperties` e `people.set` com o tipo de cada valor. O `log`, o evento de tela e o
+  `identify`/`reset` não mudam.
+- `mixpanel`: o `start` só chama `optInTracking()`/`optOutTracking()` quando a escolha salva difere do opt-out gravado
+  no aparelho, como o gêmeo iOS. O SDK manda um evento `$opt_in` a cada `optInTracking()`, e antes isso acontecia em
+  toda abertura (nenhum app usava o módulo ainda; decisão do dono, 21/11).
+- `testing`: `RecordingAnalyticsSink` (novo), o destino que grava tudo o que recebe, com `typedUserProperties` e
+  `profiles`. Gêmeo do `RecordingAnalyticsClient` do iOS.
+- Gêmeo do CoreKit iOS 0.1.21. Vem da migração do Homer Android para o `AnalyticsSink`.
+
 ## 0.1.16 - 2026-11-19
 
 - `PagedResource`: o `Page` e o `PagedList` ganham `total` (opcional; `Page(items, hasMore)` continua valendo) e chega

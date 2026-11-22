@@ -50,11 +50,12 @@ here. CoreKit does not depend on DSKit.
 | `processScoped` | compose | Saved position of a flow whose data lives in memory does not outlive the process. |
 | `ObserveEvents` | compose | One-shot events are collected only while the screen is visible. |
 | `LaunchedOnce` | compose | A screen's first load runs once per stack entry; its mark lives in the `ViewModelStoreOwner`, so process death loads again. |
-| `MainDispatcherRule`, `FakeEntitlement` | testing | Shared test support instead of a copy per app. |
+| `MainDispatcherRule`, `FakeEntitlement`, `RecordingAnalyticsSink` | testing | Shared test support instead of a copy per app (the recording sink keeps typed properties and profiles, twin of iOS's `RecordingAnalyticsClient`). |
 | `ArchitectureCheck`, `ArchitectureRule` | testing | A test reads the app's `.kt` files and fails with "path:line: rule: code" on drift (comment lines skipped, forbidden folders, `entityTypeNames` for Room). |
-| `AnalyticsSink`, `CollectionPolicy` | core | Screens never see an analytics SDK; only store builds in real use collect (a debug build only on explicit opt-in, an automated run never). |
+| `AnalyticsSink`, `AnalyticsValue`, `CollectionPolicy` | core | Screens never see an analytics SDK; only store builds in real use collect (a debug build only on explicit opt-in, an automated run never). Durable properties keep their type (`setUserProperties`; a text-only sink gets the text) and the person's profile (`setUserProfile`) goes only to a sink that keeps one. |
 | `ReviewGate` | core | The review prompt is asked once per version (and, optionally, N days apart). |
 | `ProStore`, `BillingGateway` | billing | Only a complete Play answer (or the purchase it just confirmed) changes the right; the last confirmed one is kept and never lands after an answer; purchases are always acknowledged. |
+| `MixpanelMonitoring`, `MixpanelAnalyticsSink`, `MixpanelScreenEvent` | mixpanel | The only place that knows the Mixpanel SDK; super properties and `people.set` keep each value's type, and the app picks the screen event's shape. |
 | `FirebaseMonitoring`, `FirebaseAnalyticsSink` | firebase | The only place that knows the Firebase SDK; `screen_view` and `purchase` carry what GA4's reports read, like the iOS engine. |
 | `StoreReview` | review | Mark "asked" only after the Play call returned. |
 

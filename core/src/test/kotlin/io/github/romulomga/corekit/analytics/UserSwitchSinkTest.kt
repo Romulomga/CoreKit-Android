@@ -108,6 +108,82 @@ class UserSwitchSinkTest {
         assertEquals(listOf<String?>("user-7f3a"), recorded.userIds)
         assertEquals(listOf<String?>("user-7f3a"), other.userIds)
     }
+
+    @Test
+    fun `typed properties and the profile reach the service with their types while the switch is on`() {
+        val sink = UserSwitchSink(recorded, enabled = true)
+
+        sink.setUserProperties(mapOf("is_notification_enabled" to AnalyticsValue.Flag(true), "visits" to AnalyticsValue.Integer(3)))
+        sink.setUserProfile(mapOf("\$name" to AnalyticsValue.Text("Ana")))
+
+        assertEquals(
+            listOf(mapOf("is_notification_enabled" to AnalyticsValue.Flag(true), "visits" to AnalyticsValue.Integer(3))),
+            recorded.typed
+        )
+        assertEquals(listOf(mapOf("\$name" to AnalyticsValue.Text("Ana"))), recorded.profiles)
+    }
+
+    /** Como o hub do iOS: só o id é reentregue quando a chave religa. */
+    @Test
+    fun `typed properties and the profile given while switched off never go out`() {
+        val sink = UserSwitchSink(recorded, enabled = false)
+
+        sink.setUserProperties(mapOf("is_pro" to AnalyticsValue.Flag(false)))
+        sink.setUserProfile(mapOf("user_id" to AnalyticsValue.Text("user-7f3a")))
+        sink.setCollectionEnabled(true)
+
+        assertTrue(recorded.typed.isEmpty())
+        assertTrue(recorded.profiles.isEmpty())
+    }
+
+    @Test
+    fun `the composite hands typed properties and the profile to every sink`() {
+        val other = RecordingSink()
+        val composite = CompositeAnalyticsSink(listOf(recorded, other))
+
+        composite.setUserProperties(mapOf("is_pro" to AnalyticsValue.Flag(true)))
+        composite.setUserProfile(mapOf("user_id" to AnalyticsValue.Text("user-7f3a")))
+
+        listOf(recorded, other).forEach {
+            assertEquals(listOf(mapOf("is_pro" to AnalyticsValue.Flag(true))), it.typed)
+            assertEquals(listOf(mapOf("user_id" to AnalyticsValue.Text("user-7f3a"))), it.profiles)
+        }
+    }
+
+    /** O Firebase e todo destino que só aceita texto: cada uma como texto, em ordem de nome, como o padrão do iOS. */
+    @Test
+    fun `a text-only service gets each typed property as text in name order and no profile`() {
+        val textOnly = TextOnlySink()
+
+        UserSwitchSink(textOnly, enabled = true).setUserProperties(
+            mapOf(
+                "visits" to AnalyticsValue.Integer(3),
+                "is_pro" to AnalyticsValue.Flag(true),
+                "plan" to AnalyticsValue.Text("yearly"),
+                "ratio" to AnalyticsValue.Decimal(0.5)
+            )
+        )
+        textOnly.setUserProfile(mapOf("\$name" to AnalyticsValue.Text("Ana")))
+
+        assertEquals(listOf("is_pro" to "true", "plan" to "yearly", "ratio" to "0.5", "visits" to "3"), textOnly.properties)
+    }
+}
+
+/** Sobrescreve só o obrigatório, como um destino escrito antes das propriedades tipadas. */
+private class TextOnlySink : AnalyticsSink {
+    val properties = mutableListOf<Pair<String, String?>>()
+
+    override fun log(name: String, parameters: Map<String, Any>): Unit = Unit
+
+    override fun screen(name: String): Unit = Unit
+
+    override fun setUserProperty(name: String, value: String?) {
+        properties += name to value
+    }
+
+    override fun recordError(error: Throwable, context: String?): Unit = Unit
+
+    override fun logPurchase(purchase: PurchaseRevenue): Unit = Unit
 }
 
 private class RecordingSink : AnalyticsSink {
@@ -139,6 +215,16 @@ private class RecordingSink : AnalyticsSink {
     val userIds = mutableListOf<String?>()
     val crashKeys = mutableMapOf<String, String>()
     val breadcrumbs = mutableListOf<String>()
+    val typed = mutableListOf<Map<String, AnalyticsValue>>()
+    val profiles = mutableListOf<Map<String, AnalyticsValue>>()
+
+    override fun setUserProperties(properties: Map<String, AnalyticsValue>) {
+        typed += properties
+    }
+
+    override fun setUserProfile(properties: Map<String, AnalyticsValue>) {
+        profiles += properties
+    }
 
     override fun setUserId(id: String?) {
         userIds += id

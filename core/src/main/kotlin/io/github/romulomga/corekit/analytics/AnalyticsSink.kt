@@ -11,6 +11,23 @@ public interface AnalyticsSink {
 
     public fun setUserProperty(name: String, value: String?)
 
+    /**
+     * Várias propriedades duráveis com o tipo guardado, para o destino que guarda tipos (as super properties do
+     * Mixpanel: um booleano continua booleano, e o relatório antigo que filtra por ele segue funcionando). O destino
+     * que só aceita texto recebe cada uma como texto (`Flag(true)` → `"true"`), em ordem de nome: é o padrão. Gêmeo do
+     * `setUserProperties` do iOS.
+     */
+    public fun setUserProperties(properties: Map<String, AnalyticsValue>) {
+        properties.toSortedMap().forEach { (name, value) -> setUserProperty(name, value.text) }
+    }
+
+    /**
+     * O perfil da pessoa logada, no destino que tem um (o `people.set` do Mixpanel). O que vai nele é decisão do app, que
+     * responde por ela: diferente do [setUserId], é aqui que um app cujos relatórios já leem um nome ou um contato
+     * continua mandando. Quem não tem perfil ignora. Gêmeo do `setUserProfile` do iOS.
+     */
+    public fun setUserProfile(properties: Map<String, AnalyticsValue>): Unit = Unit
+
     public fun recordError(error: Throwable, context: String? = null)
 
     /** A venda com valor e moeda, para os relatórios de receita do serviço; separada dos eventos de funil. */
@@ -34,6 +51,33 @@ public interface AnalyticsSink {
 
     /** Uma linha na trilha que o próximo relatório de falha leva ("abriu o editor"). Nunca o que o usuário digitou. */
     public fun addBreadcrumb(message: String): Unit = Unit
+}
+
+/**
+ * Um valor de propriedade com o tipo dele, gêmeo do `AnalyticsValue` do iOS. Cada destino decide como o tipo viaja: o
+ * Mixpanel guarda o booleano como booleano (uma propriedade que muda de tipo parte os painéis: um filtro numérico deixa
+ * de ver `"3"`), e quem só aceita texto recebe o [text]. Os casos não se chamam `String`/`Int` para não esconder os tipos
+ * do Kotlin.
+ */
+public sealed interface AnalyticsValue {
+    /** O valor como texto, para o destino que só aceita texto (`Flag(true)` → `"true"`). */
+    public val text: String
+
+    public data class Text(val value: String) : AnalyticsValue {
+        override val text: String get() = value
+    }
+
+    public data class Integer(val value: Long) : AnalyticsValue {
+        override val text: String get() = value.toString()
+    }
+
+    public data class Decimal(val value: Double) : AnalyticsValue {
+        override val text: String get() = value.toString()
+    }
+
+    public data class Flag(val value: Boolean) : AnalyticsValue {
+        override val text: String get() = value.toString()
+    }
 }
 
 /**
@@ -70,6 +114,10 @@ public class CompositeAnalyticsSink(private val sinks: List<AnalyticsSink>) : An
     override fun screen(name: String): Unit = sinks.forEach { it.screen(name) }
 
     override fun setUserProperty(name: String, value: String?): Unit = sinks.forEach { it.setUserProperty(name, value) }
+
+    override fun setUserProperties(properties: Map<String, AnalyticsValue>): Unit = sinks.forEach { it.setUserProperties(properties) }
+
+    override fun setUserProfile(properties: Map<String, AnalyticsValue>): Unit = sinks.forEach { it.setUserProfile(properties) }
 
     override fun recordError(error: Throwable, context: String?): Unit = sinks.forEach { it.recordError(error, context) }
 
@@ -110,6 +158,15 @@ public class UserSwitchSink(private val delegate: AnalyticsSink, enabled: Boolea
 
     override fun setUserProperty(name: String, value: String?) {
         if (isEnabled) delegate.setUserProperty(name, value)
+    }
+
+    /** Dadas com a chave desligada, não são reentregues quando ela volta, igual ao hub do iOS: só o id é. */
+    override fun setUserProperties(properties: Map<String, AnalyticsValue>) {
+        if (isEnabled) delegate.setUserProperties(properties)
+    }
+
+    override fun setUserProfile(properties: Map<String, AnalyticsValue>) {
+        if (isEnabled) delegate.setUserProfile(properties)
     }
 
     override fun recordError(error: Throwable, context: String?) {

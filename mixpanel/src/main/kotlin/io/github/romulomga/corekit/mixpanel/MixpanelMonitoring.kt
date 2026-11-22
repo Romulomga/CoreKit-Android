@@ -3,6 +3,7 @@ package io.github.romulomga.corekit.mixpanel
 import android.content.Context
 import com.mixpanel.android.mpmetrics.MixpanelAPI
 import io.github.romulomga.corekit.analytics.AnalyticsSink
+import io.github.romulomga.corekit.analytics.AnalyticsValue
 import io.github.romulomga.corekit.analytics.NoopAnalyticsSink
 import io.github.romulomga.corekit.analytics.PurchaseRevenue
 import io.github.romulomga.corekit.analytics.UserSwitchSink
@@ -36,11 +37,20 @@ public object MixpanelMonitoring {
             if (enabled) mixpanel.optInTracking() else mixpanel.optOutTracking()
         }
 
-        // O opt-out fica gravado no aparelho: quem desligou e religou numa abertura anterior ficaria calado.
-        switchCollection(userEnabled)
+        // O opt-out fica gravado no aparelho: quem desligou e religou numa abertura anterior ficaria calado. Só se troca
+        // o que difere do gravado: o SDK manda um evento `$opt_in` a cada `optInTracking()`, e chamá-lo em toda abertura
+        // poria esse evento no projeto a cada uso (o gêmeo iOS faz o mesmo teste).
+        syncStoredChoice(mixpanel.hasOptedOutTracking(), userEnabled, switchCollection)
 
         return UserSwitchSink(MixpanelAnalyticsSink(mixpanel, screenEvent), userEnabled, switchCollection)
     }
+}
+
+/**
+ * Leva a escolha salva do usuário ao opt-out gravado pelo SDK, chamando [switchCollection] só quando os dois diferem.
+ */
+internal fun syncStoredChoice(hasOptedOut: Boolean, userEnabled: Boolean, switchCollection: (Boolean) -> Unit) {
+    if (hasOptedOut == userEnabled) switchCollection(userEnabled)
 }
 
 /** O único lugar que conhece o SDK do Mixpanel. */
@@ -57,6 +67,13 @@ public class MixpanelAnalyticsSink(
     override fun setUserProperty(name: String, value: String?) {
         if (value == null) mixpanel.unregisterSuperProperty(name) else mixpanel.registerSuperProperties(JSONObject(mapOf(name to value)))
     }
+
+    /** Super propriedades com o tipo de cada uma: um booleano continua booleano. */
+    override fun setUserProperties(properties: Map<String, AnalyticsValue>): Unit =
+        mixpanel.registerSuperProperties(JSONObject(mixpanelValues(properties)))
+
+    /** O perfil de pessoa do Mixpanel (`people.set`), no usuário identificado, com o tipo de cada valor. */
+    override fun setUserProfile(properties: Map<String, AnalyticsValue>): Unit = mixpanel.people.set(JSONObject(mixpanelValues(properties)))
 
     /** O Mixpanel não é registro de falhas; os erros vão para o do app (Crashlytics). */
     override fun recordError(error: Throwable, context: String?): Unit = Unit
@@ -96,5 +113,15 @@ internal fun mixpanelProperties(parameters: Map<String, Any>): Map<String, Any> 
     when (value) {
         is Number, is Boolean, is String -> value
         else -> value.toString()
+    }
+}
+
+/** O valor com o tipo dele, como o Mixpanel o guarda. Igual ao `property(_:)` do motor do iOS. */
+internal fun mixpanelValues(properties: Map<String, AnalyticsValue>): Map<String, Any> = properties.mapValues { (_, value) ->
+    when (value) {
+        is AnalyticsValue.Text -> value.value
+        is AnalyticsValue.Integer -> value.value
+        is AnalyticsValue.Decimal -> value.value
+        is AnalyticsValue.Flag -> value.value
     }
 }

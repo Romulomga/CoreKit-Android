@@ -15,12 +15,14 @@ tem o mesmo nome e a mesma regra nas duas.
   `LaunchedOnce` (a carga inicial da tela roda uma vez por entrada na pilha, e de novo só se foi cancelada),
   `TrackAppearance`, `ObserveEvents`.
 - `testing`: `MainDispatcherRule`, `FakeEntitlement`, `ArchitectureCheck` (o teste que lê os `.kt` do app e barra o
-  desvio de arquitetura, gêmeo do CoreKit iOS).
+  desvio de arquitetura, gêmeo do CoreKit iOS), `RecordingAnalyticsSink` (o destino que grava, com as propriedades
+  tipadas e os perfis; gêmeo do `RecordingAnalyticsClient` do iOS).
 - `billing`: Play Billing. `ProStore` (o direito ao Pro com o último valor confirmado guardado e o estado "ainda não
   sei"; `force(kind)` para os builds de teste), `ProProduct.chargedAtPurchaseCents` (o que a compra cobra na hora),
   `PlayBillingGateway`, `FakeBillingGateway`.
 - `mixpanel`: `MixpanelMonitoring.start` e `MixpanelAnalyticsSink` (gêmeo do `CoreKitMixpanel` do iOS), atrás da
-  chave do usuário; junto do Firebase, num `CompositeAnalyticsSink`.
+  chave do usuário; junto do Firebase, num `CompositeAnalyticsSink`. Super properties e `people.set` com o tipo de cada
+  valor; o formato do evento de tela é do app (`MixpanelScreenEvent`).
 - `firebase`: `FirebaseMonitoring.start` e `FirebaseAnalyticsSink` (Analytics + Crashlytics atrás do `AnalyticsSink` do
   `core`, com a coleta desligada fora do build de loja), `FirebaseMonitoring.isDebugViewEnabled`.
 - `review`: `StoreReview.request` (In-App Review); a trava de frequência `ReviewGate` fica no `core`.
@@ -36,7 +38,8 @@ tem o mesmo nome e a mesma regra nas duas.
   `engine.runAsWork()`).
 
 O `core` também traz `AnalyticsSink` (com `setUserId` para app com conta, `setCrashKey` e `addBreadcrumb` para o
-relatório de falha; nunca e-mail, nome nem o que o usuário digitou), `UserSwitchSink` (a chave "Enviar estatísticas" e o erro sem mensagem), `PurchaseRevenue`, `CollectionPolicy` e `ReviewGate`.
+relatório de falha, nunca e-mail, nome nem o que o usuário digitou; `setUserProperties` com o tipo guardado em
+`AnalyticsValue` e `setUserProfile`, o perfil da pessoa no destino que tem um, cujo conteúdo é decisão do app), `UserSwitchSink` (a chave "Enviar estatísticas" e o erro sem mensagem), `PurchaseRevenue`, `CollectionPolicy` e `ReviewGate`.
 
 Só no Android: `AppDispatchers`, `stateInScreen`, `GeneratedFiles`, `SystemZoneClock`, `SavedDraft`,
 `processScoped`, `TrackOnce`, `ObserveEvents` (recriação da Activity e morte do processo não existem no iOS).
