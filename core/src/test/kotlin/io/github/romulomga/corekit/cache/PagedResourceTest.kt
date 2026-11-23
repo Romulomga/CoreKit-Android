@@ -81,6 +81,30 @@ class PagedResourceTest {
         assertEquals(LoadStatus.Loaded, resource.list("list").status)
     }
 
+    /** Quem foi cancelado para de esperar o recomeço na hora; quem continua esperando recebe a página (gêmeo do iOS 0.1.24). */
+    @Test
+    fun aCancelledRefreshStopsWaitingAndThePageStillLandsForTheOthers() = runTest {
+        val resource = resource()
+        val screen = CoroutineScope(eagerBackground().coroutineContext + Job())
+
+        server.gate.hold()
+
+        val leaving = screen.launch { resource.refresh("list") }
+        val staying = eagerBackground().async { resource.refresh("list") }
+
+        screen.cancel()
+        advanceUntilIdle()
+
+        assertTrue("quem saiu não espera o servidor", leaving.isCompleted)
+
+        server.gate.release()
+        advanceUntilIdle()
+
+        assertNull(staying.await())
+        assertEquals(listOf(0, 1, 2), resource.list("list").items.map { it.id })
+        assertEquals("uma busca só", 1, server.count)
+    }
+
     /** A linha que pediu a página sai da tela; a página chega mesmo assim. */
     @Test
     fun aPageAskedByARowThatLeftStillLands() = runTest {

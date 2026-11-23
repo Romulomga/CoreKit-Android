@@ -77,6 +77,34 @@ class KeyedResourceTest {
     }
 
     /**
+     * Quem foi cancelado para de esperar na hora, com a busca ainda no servidor; quem continua esperando recebe a resposta
+     * dela (gêmeo de `aCancelledCallerStopsWaitingAndTheFetchStillLandsForTheOthers` do CoreKit iOS 0.1.24).
+     */
+    @Test
+    fun aCancelledCallerStopsWaitingAndTheFetchStillLandsForTheOthers() = runTest {
+        val resource = resource()
+        val screen = CoroutineScope(eagerBackground().coroutineContext + Job())
+
+        server.gate.hold()
+
+        val leaving = screen.launch { resource.refresh(1) }
+        val staying = eagerBackground().async { resource.refresh(1) }
+
+        screen.cancel()
+        advanceUntilIdle()
+
+        assertTrue("quem saiu não espera o servidor", leaving.isCompleted)
+        assertEquals(LoadStatus.Loading, resource.entry(1).status)
+
+        server.gate.release()
+        advanceUntilIdle()
+
+        assertNull(staying.await())
+        assertEquals(Loadable.loaded("value 1"), resource.entry(1))
+        assertEquals("uma busca só", listOf(1), server.calls)
+    }
+
+    /**
      * Uma falha sem nada na tela é o erro da tela; a próxima abertura (ou volta) pede de novo, como toda abertura sempre
      * pediu, e o "Tentar de novo" também.
      */
