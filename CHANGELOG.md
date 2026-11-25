@@ -22,8 +22,9 @@ Três lacunas aprovadas pelo dono em 25/11. Tudo é acréscimo: nada do que exis
   `NetworkMonitor.offlineWhen { flag }` (a condição é lida a cada pergunta, porque o monitor nasce na injeção, antes de
   a Activity ler a flag `offline`).
 - Gêmeos no iOS: `NavigationDiagnostics`, `NavigableDestination` e `Navigator.open`/`holdLinks` já existem lá. O
-  `OfflineNetworkMonitor` ainda não existe no CoreKit iOS (o esqueleto tem o seu `OfflineMonitor`); entra lá numa
-  próxima rodada.
+  `OfflineNetworkMonitor` não existe no CoreKit iOS (o esqueleto iOS tem o seu `OfflineMonitor`).
+- `ReportVisibleRoute`: cada ponto de chamada tem a sua marca (duas pilhas no mesmo dono relatam cada uma). Quando um
+  fluxo por cima das abas sai, as abas não relatam de novo sozinhas: a posição delas não mudou.
 
 ## 0.1.17 - 2026-11-21
 
