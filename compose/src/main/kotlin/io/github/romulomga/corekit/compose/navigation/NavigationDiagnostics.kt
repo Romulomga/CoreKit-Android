@@ -4,12 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import java.util.UUID
 
 /**
  * Para onde vai a tela à vista (troca de aba, tela empilhada, voltar, painel), para o rastro de um crash ou a
@@ -59,7 +61,9 @@ public object NavigationDiagnostics {
  * no [owner] e a mesma posição não sai de novo. A comparação é pela posição, não pelo nome: `Detalhe(a)` e
  * `Detalhe(b)` têm o mesmo nome e são duas telas, e as duas saem. A marca vive na memória, como a do `LaunchedOnce`:
  * depois da morte do processo a tela restaurada é relatada de novo, porque a tag de tela do crash reporter é do
- * processo e o processo novo nasce sem ela.
+ * processo e o processo novo nasce sem ela. Cada ponto de chamada tem a sua marca, então duas pilhas (as abas e um
+ * fluxo que as cobre com o próprio `Navigator`) podem relatar cada uma; quando a de cima sai, a de baixo não relata de
+ * novo sozinha, porque a posição dela não mudou.
  *
  * @param owner onde fica a marca; o padrão é o da casca (a Activity).
  * @param routeName o nome fixo de cada chave, sem dado de ninguém (nunca o id de uma pessoa, um e-mail, um nome).
@@ -74,23 +78,25 @@ public fun ReportVisibleRoute(
     routeName: (NavKey) -> String
 ) {
     val name by rememberUpdatedState(routeName)
-    val mark = viewModel(viewModelStoreOwner = owner, key = MARK_KEY) { ReportedRouteMark() }
+    val id = rememberSaveable { UUID.randomUUID().toString() }
+    val marks = viewModel(viewModelStoreOwner = owner, key = MARKS_KEY) { ReportedRouteMarks() }
 
-    LaunchedEffect(navigator, mark) {
+    LaunchedEffect(navigator, marks, id) {
         snapshotFlow { VisiblePosition(navigator.state.topLevelKey, navigator.state.currentStack.size, navigator.currentKey) }
             .collect { position ->
-                if (position != mark.last) {
-                    mark.last = position
+                if (position != marks.last[id]) {
+                    marks.last[id] = position
                     NavigationDiagnostics.report(name(position.key))
                 }
             }
     }
 }
 
-private const val MARK_KEY = "io.github.romulomga.corekit.compose.navigation.ReportVisibleRoute"
+private const val MARKS_KEY = "io.github.romulomga.corekit.compose.navigation.ReportVisibleRoute"
 
 internal data class VisiblePosition(val tab: NavKey, val depth: Int, val key: NavKey)
 
-internal class ReportedRouteMark : ViewModel() {
-    var last: VisiblePosition? = null
+/** A última posição de cada ponto de chamada: duas cascas no mesmo dono (as abas e um fluxo por cima) não dividem a marca. */
+internal class ReportedRouteMarks : ViewModel() {
+    val last: MutableMap<String, VisiblePosition> = mutableMapOf()
 }

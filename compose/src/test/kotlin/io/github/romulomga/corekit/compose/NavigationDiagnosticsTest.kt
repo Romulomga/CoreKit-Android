@@ -114,6 +114,30 @@ class NavigationDiagnosticsTest {
     }
 
     @Test
+    fun twoShellsInOneOwnerDoNotReportAgainAfterRecreation() {
+        val tester = StateRestorationTester(compose)
+        lateinit var cover: Navigator
+
+        tester.setContent {
+            Shell()
+
+            val state = rememberNavigationState(startKey = DiagnosticsSettings, topLevelKeys = listOf(DiagnosticsSettings))
+            val flow = remember(state) { Navigator(state) }
+
+            cover = flow
+
+            ReportVisibleRoute(flow) { name(it) }
+        }
+        compose.runOnIdle { cover.navigate(DiagnosticsDetail("c")) }
+        compose.waitForIdle()
+
+        tester.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        assertEquals(listOf("home", "settings", "detail"), reported)
+    }
+
+    @Test
     fun theMainObserverAndTheAddedOnesAllHear() {
         val crashes = mutableListOf<String>()
         val token = NavigationDiagnostics.addObserver { crashes += it }
