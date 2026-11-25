@@ -8,10 +8,13 @@ tem o mesmo nome e a mesma regra nas duas.
 
 ## Módulos
 
-- `core`: Kotlin puro. `SingleFlight`, os blocos de cache de dado do servidor (`KeyedResource`, `PagedResource`,
+- `core`: Kotlin puro. `SingleFlight`, `DeepLinkInbox` (o link de fora espera até o app poder mostrar e sai uma
+  vez), os blocos de cache de dado do servidor (`KeyedResource`, `PagedResource`,
   `SessionCache`, `SessionCaches`), `Entitlement`, `AppDispatchers`, `stateInScreen`, `GeneratedFiles`,
   `SystemZoneClock`.
-- `compose`: Android + Compose. `Navigator`/`NavigationState` (Navigation 3), `SavedDraft`, `processScoped`, `TrackOnce`,
+- `compose`: Android + Compose. `Navigator`/`NavigationState` (Navigation 3; `Navigator.open` com `NavigableKey` leva
+  uma chave à aba dona dela), `ReceiveDeepLinks`, `NavigationDiagnostics` + `ReportVisibleRoute` (a tela à vista
+  para o analytics e o crash reporter, sem relato em dobro ao girar), `SavedDraft`, `processScoped`, `TrackOnce`,
   `LaunchedOnce` (a carga inicial da tela roda uma vez por entrada na pilha, e de novo só se foi cancelada),
   `TrackAppearance`, `ObserveEvents`.
 - `testing`: `MainDispatcherRule`, `FakeEntitlement`, `ArchitectureCheck` (o teste que lê os `.kt` do app e barra o
@@ -29,7 +32,8 @@ tem o mesmo nome e a mesma regra nas duas.
 - `database`: `KeepCorruptDatabaseFactory`, para o Room não deixar o Android apagar um banco corrompido.
 - `network`: OkHttp, gêmeo do `CoreKitNetwork` do iOS. `AuthInterceptor` (token lido a cada request, no cabeçalho e
   com o prefixo que o app escolhe, pela `AuthPolicy` do app), `RetryInterceptor` com `RetryPolicy` (só leitura por
-  padrão; `NO_RETRY` tira um GET), `ConnectivityInterceptor` + `AndroidNetworkMonitor` (nada sai sem rede),
+  padrão; `NO_RETRY` tira um GET), `ConnectivityInterceptor` + `AndroidNetworkMonitor` (nada sai sem rede; `OfflineNetworkMonitor` e
+  `offlineWhen { flag }` para a flag de depuração `offline`),
   `redactedHttpLogging` + `UrlRedaction` (log sem credencial, sem query e sem os trechos de URL que o app marca como
   dado) e `ApiCaller` (o limite entre o transporte e o erro do app, com o logout central e o cancelamento intacto).
 - `sync`: gêmeo do `CoreKitSync` do iOS. `SyncSubject`, `Outbox`/`PendingChange` (a fila, tabela do app no Room,
@@ -171,6 +175,42 @@ val collect = CollectionPolicy.shouldCollect(
 )
 val sink = FirebaseMonitoring.start(context, collect, userEnabled = settings.analyticsEnabled)
 // Ajustes: sink.setCollectionEnabled(enabled), e o app guarda a escolha
+```
+
+A tela à vista para o crash reporter e o analytics (uma vez na abertura, e na casca das abas):
+
+```kotlin
+NavigationDiagnostics.observe { route -> analytics.screen(route) }
+val token = NavigationDiagnostics.addObserver { route -> crashReporter.navigation(route) }
+
+ReportVisibleRoute(navigator) { key -> screenName(key) }
+```
+
+Deep link: a chave diz onde mora, o link espera até o app poder mostrar e abre uma vez:
+
+```kotlin
+@Serializable
+data class ItemEditorKey(val id: String) : NavigableKey {
+    override val tab: NavKey get() = ItemListKey
+    override val replacesStack: Boolean get() = true
+}
+
+// DI: uma por app
+@Provides @Singleton
+fun links(session: SessionStore) = DeepLinkInbox(ItemLinks::keyFor).apply { holdLinks(until = session.isLoggedIn) }
+
+// Activity: `if (savedInstanceState == null) intent.dataString?.let(links::open)` e o mesmo no `onNewIntent`
+
+// Casca das abas
+ReceiveDeepLinks(links) { key -> navigator.open(key) }
+```
+
+A flag `offline` dos builds de depuração:
+
+```kotlin
+@Provides @Singleton
+fun networkMonitor(@ApplicationContext context: Context, options: LaunchOptions): NetworkMonitor =
+    AndroidNetworkMonitor(context).offlineWhen { options.offline }
 ```
 
 ## Verificação

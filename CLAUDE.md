@@ -44,6 +44,9 @@ here. CoreKit does not depend on DSKit.
 | `GeneratedFiles.purge` | core | Shared files written to the cache are collected at process start. |
 | `SystemZoneClock` | core | One injected `Clock`; the zone always comes from it. |
 | `Navigator`, `NavigationState` | compose | One stack per tab, saved; the key already on top is not pushed again. |
+| `NavigableKey`, `Navigator.open` | compose | A link lands on the tab that owns the key (or the selected/start tab); the key already on top stays; a sheet on top closes first through `beforeRemove`. Twin of iOS's `Navigator.open`. |
+| `DeepLinkInbox`, `ReceiveDeepLinks` | core, compose | A link waits until the app says it may open (`holdLinks`) and is taken once (compare-and-clear): recreation and two shells never land it twice; `discardHeldLink` on session end. |
+| `NavigationDiagnostics`, `ReportVisibleRoute` | compose | The visible screen reaches analytics/crash reporter once per change, never again on Activity recreation (mark in the `ViewModelStoreOwner`); the name is the app's, never a class name or a key's `toString`. Twin of iOS's `NavigationDiagnostics`. |
 | `SavedDraft` (`SavedStateHandle.draft`) | compose | What the user typed lives in the ViewModel and survives process death. |
 | `TrackOnce` | compose | "Appeared" events fire once per visit, not per Activity recreation. |
 | `TrackAppearance` | compose | For funnels compared with iOS: counts like `.onAppear` (again on return), never on Activity recreation. |
@@ -57,6 +60,7 @@ here. CoreKit does not depend on DSKit.
 | `ProStore`, `BillingGateway` | billing | Only a complete Play answer (or the purchase it just confirmed) changes the right; the last confirmed one is kept and never lands after an answer; purchases are always acknowledged. |
 | `MixpanelMonitoring`, `MixpanelAnalyticsSink`, `MixpanelScreenEvent` | mixpanel | The only place that knows the Mixpanel SDK; super properties and `people.set` keep each value's type, and the app picks the screen event's shape. |
 | `FirebaseMonitoring`, `FirebaseAnalyticsSink` | firebase | The only place that knows the Firebase SDK; `screen_view` and `purchase` carry what GA4's reports read, like the iOS engine. |
+| `OfflineNetworkMonitor`, `offlineWhen` | network | The debug `offline` flag: nothing leaves, the updates never end (waiters keep waiting), and the flag is read per call because the monitor is built before the Activity reads it. |
 | `StoreReview` | review | Mark "asked" only after the Play call returned. |
 
 iOS-only pieces in CoreKit 0.1.4, evaluated here on 2026-11-16: `AsyncStream.observing` (here, Room's `Flow` mapped to

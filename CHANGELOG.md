@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.18 - 2026-11-25
+
+Três lacunas aprovadas pelo dono em 25/11. Tudo é acréscimo: nada do que existia muda de comportamento.
+
+- `compose`: `NavigationDiagnostics` (`observe`, `addObserver`, `removeObserver`, `report`), gêmeo do iOS com os mesmos
+  nomes, e `ReportVisibleRoute(navigator) { key -> nome }`, que relata a tela no topo da aba aberta a partir da casca.
+  Girar a tela não relata de novo (a última posição relatada fica no `ViewModelStoreOwner`); duas telas com o mesmo
+  nome saem as duas (a comparação é pela posição: aba, profundidade, chave); depois da morte do processo a tela
+  restaurada sai de novo, porque a tag do crash reporter é do processo. O nome é sempre do app: nunca o nome da classe
+  (o R8 troca) nem o `toString()` da chave (leva ids).
+- `core`: `DeepLinkInbox` (novo pacote `navigation`): recebe o link (`open(url)` com o parser do app, falso quando não é
+  rota; `openRoute(rota)`), segura até `holdLinks(until)` dizer que pode, entrega uma vez (retirada atômica: duas
+  cascas coletando durante a recriação abrem uma vez) e larga com `discardHeldLink()`. Um link mais novo toma o lugar
+  do que espera.
+- `compose`: `NavigableKey` (`tab`, `opensOnSelectedTab`, `presentation` com `NavigationType`, `replacesStack`, tudo
+  com padrão), `Navigator.open(key)` (a aba dona, a aba aberta ou a de início; chave de aba volta à raiz, a do topo
+  fica, `replacesStack` deixa raiz + ela; um painel no topo fecha antes, pelo `beforeRemove`) e
+  `ReceiveDeepLinks(inbox) { … }`, que entrega com a casca à vista.
+- `network`: `OfflineNetworkMonitor` (sempre sem rede; o fluxo diz `false` e não termina) e
+  `NetworkMonitor.offlineWhen { flag }` (a condição é lida a cada pergunta, porque o monitor nasce na injeção, antes de
+  a Activity ler a flag `offline`).
+- Gêmeos no iOS: `NavigationDiagnostics`, `NavigableDestination` e `Navigator.open`/`holdLinks` já existem lá. O
+  `OfflineNetworkMonitor` ainda não existe no CoreKit iOS (o esqueleto tem o seu `OfflineMonitor`); entra lá numa
+  próxima rodada.
+
 ## 0.1.17 - 2026-11-21
 
 - `core`: `AnalyticsSink.setUserProperties(properties)` (propriedades duráveis com o tipo guardado em `AnalyticsValue`:
