@@ -1,9 +1,13 @@
 package io.github.romulomga.corekit.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.navigation3.runtime.NavKey
 import io.github.romulomga.corekit.compose.navigation.NavigableKey
 import io.github.romulomga.corekit.compose.navigation.Navigator
@@ -71,6 +75,24 @@ class ReceiveDeepLinksTest {
         compose.waitForIdle()
 
         assertEquals(listOf(LinkItem("2")), landed)
+    }
+
+    @Test
+    fun aLinkWaitsWhileTheAppIsInTheBackground() {
+        val lifecycle = TestLifecycleOwner(Lifecycle.State.CREATED)
+
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) { Shell() }
+        }
+        inbox.open("app://item/3")
+        compose.waitForIdle()
+
+        assertEquals(emptyList<LinkItem>(), landed)
+
+        compose.runOnIdle { lifecycle.currentState = Lifecycle.State.STARTED }
+        compose.waitForIdle()
+
+        assertEquals(listOf(LinkItem("3")), landed)
     }
 
     @Composable
