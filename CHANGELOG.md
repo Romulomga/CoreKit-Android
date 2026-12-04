@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.19 - 2026-12-04
+
+Gravação de sessão do Mixpanel, aprovada pelo dono em 04/12 para o cadastro do Homer. Tudo é acréscimo: o
+`MixpanelMonitoring.start` de antes não muda.
+
+- `core`: `SessionRecorder` (`start`, `stop`) e `NoopSessionRecorder`. O app diz quando um trecho merece ser assistido;
+  telas nunca veem o SDK.
+- `mixpanel`: `MixpanelMonitoring.startWithReplay(…, replayOverMobileData)` devolve `MixpanelSetup` (o destino e o
+  gravador). A gravação nunca começa sozinha (`recordingSessionsPercent = 0`), segue a política e a chave do usuário
+  (desligada, nada grava; desligar no meio para) e a identidade do destino (o `identify` e o `reset` chegam a ela, que
+  não acompanha o Mixpanel sozinha). `MixpanelAnalyticsSink` ganhou `onIdentityChange`, com padrão.
+- `mixpanel`: `Modifier.sessionReplaySensitive()`, porque a máscara automática do SDK em Compose é limitada. O módulo
+  passa a expor o Compose UI (`api`). Dependência nova: `mixpanel-android-session-replay` 1.7.0, que traz o AppCompat e
+  o Material de Views.
+- `testing`: `RecordingSessionRecorder`.
+- Gêmeo no iOS: o mesmo `SessionRecorder` no CoreKit iOS, com o `MixpanelSessionReplay` do pacote SPM e o
+  `.mpReplaySensitive(true)` do SwiftUI.
+
 ## 0.1.18 - 2026-11-25
 
 Três lacunas aprovadas pelo dono em 25/11. Tudo é acréscimo: nada do que existia muda de comportamento.

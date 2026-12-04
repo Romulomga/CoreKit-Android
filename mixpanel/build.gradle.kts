@@ -48,6 +48,10 @@ kotlin {
 dependencies {
     api(project(":core"))
     implementation(libs.mixpanel)
+    implementation(libs.mixpanel.session.replay)
+    // O Modifier do `sessionReplaySensitive` está na API pública.
+    api(platform(libs.compose.bom))
+    api(libs.compose.ui)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

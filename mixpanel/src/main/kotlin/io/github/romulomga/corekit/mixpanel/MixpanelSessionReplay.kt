@@ -1,0 +1,78 @@
+package io.github.romulomga.corekit.mixpanel
+
+import android.content.Context
+import androidx.compose.ui.Modifier
+import com.mixpanel.android.sessionreplay.MPSessionReplay
+import com.mixpanel.android.sessionreplay.extensions.mpReplaySensitive
+import com.mixpanel.android.sessionreplay.models.MPSessionReplayConfig
+import io.github.romulomga.corekit.analytics.SessionRecorder
+
+/**
+ * Esconde o componente em toda gravação de sessão. Em Compose a máscara automática do SDK é limitada (o Mixpanel diz
+ * "limited support"): todo campo de texto, e todo texto com dado da pessoa, numa tela que grava leva este modificador.
+ */
+public fun Modifier.sessionReplaySensitive(): Modifier = mpReplaySensitive(true)
+
+/** O que o gravador pede ao SDK; o real é o `MPSessionReplay`, o teste troca. */
+internal interface ReplayEngine {
+    fun start()
+
+    fun stop()
+
+    fun identify(distinctId: String)
+}
+
+/**
+ * A gravação atrás da chave do usuário: desligada, [start] não grava, e desligar no meio para. Religar não volta a
+ * gravar sozinho: o app chama [start] de novo quando o trecho ainda importa.
+ */
+internal class GatedSessionRecorder(private val engine: ReplayEngine, enabled: Boolean) : SessionRecorder {
+    @Volatile
+    private var isEnabled: Boolean = enabled
+
+    override fun start() {
+        if (isEnabled) engine.start()
+    }
+
+    override fun stop() = engine.stop()
+
+    fun setEnabled(enabled: Boolean) {
+        isEnabled = enabled
+
+        if (!enabled) engine.stop()
+    }
+
+    fun identify(distinctId: String) = engine.identify(distinctId)
+}
+
+/**
+ * O `MPSessionReplay`: nunca começa sozinho (`recordingSessionsPercent = 0`), só quando o app pede; a máscara é a padrão
+ * do SDK (texto, imagem e WebView). A inicialização é assíncrona: um [start] antes de ela terminar não grava.
+ */
+internal class MixpanelReplayEngine(context: Context, token: String, distinctId: String, wifiOnly: Boolean) : ReplayEngine {
+    init {
+        MPSessionReplay.initialize(
+            context.applicationContext,
+            token,
+            distinctId,
+            MPSessionReplayConfig(wifiOnly = wifiOnly, recordingSessionsPercent = 0.0)
+        )
+    }
+
+    override fun start() {
+        MPSessionReplay.getInstance()?.startRecording(FULL_SESSION)
+    }
+
+    override fun stop() {
+        MPSessionReplay.getInstance()?.stopRecording()
+    }
+
+    override fun identify(distinctId: String) {
+        MPSessionReplay.getInstance()?.identify(distinctId)
+    }
+
+    private companion object {
+        /** O trecho que o app pediu grava sempre; a amostragem é do app, que escolhe o trecho. */
+        const val FULL_SESSION = 100.0
+    }
+}

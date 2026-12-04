@@ -5,7 +5,9 @@ import com.mixpanel.android.mpmetrics.MixpanelAPI
 import io.github.romulomga.corekit.analytics.AnalyticsSink
 import io.github.romulomga.corekit.analytics.AnalyticsValue
 import io.github.romulomga.corekit.analytics.NoopAnalyticsSink
+import io.github.romulomga.corekit.analytics.NoopSessionRecorder
 import io.github.romulomga.corekit.analytics.PurchaseRevenue
+import io.github.romulomga.corekit.analytics.SessionRecorder
 import io.github.romulomga.corekit.analytics.UserSwitchSink
 import org.json.JSONObject
 
@@ -44,6 +46,57 @@ public object MixpanelMonitoring {
 
         return UserSwitchSink(MixpanelAnalyticsSink(mixpanel, screenEvent), userEnabled, switchCollection)
     }
+
+    /**
+     * O [start] com a gravação de sessão do Mixpanel: o mesmo destino e o [SessionRecorder] que o app chama no trecho que
+     * quer assistir. A gravação segue a mesma política e a mesma chave (desligada, nada grava; desligar no meio para) e a
+     * mesma identidade (o `identify` e o `reset` do destino chegam a ela).
+     *
+     * @param replayOverMobileData `false` (o padrão do SDK) só envia no Wi-Fi; `true` envia também nos dados móveis.
+     */
+    public fun startWithReplay(
+        context: Context,
+        token: String?,
+        collect: Boolean,
+        userEnabled: Boolean = true,
+        screenEvent: MixpanelScreenEvent = MixpanelScreenEvent.STANDARD,
+        replayOverMobileData: Boolean = false
+    ): MixpanelSetup {
+        if (!collect || token.isNullOrEmpty()) return MixpanelSetup(NoopAnalyticsSink, NoopSessionRecorder)
+
+        val mixpanel = MixpanelAPI.getInstance(context, token, !userEnabled, true)
+        val engine = MixpanelReplayEngine(context, token, mixpanel.distinctId, wifiOnly = !replayOverMobileData)
+        val recorder = GatedSessionRecorder(engine, userEnabled)
+        val switchCollection = { enabled: Boolean ->
+            if (enabled) mixpanel.optInTracking() else mixpanel.optOutTracking()
+            recorder.setEnabled(enabled)
+        }
+
+        syncStoredChoice(mixpanel.hasOptedOutTracking(), userEnabled, switchCollection)
+
+        val sink = MixpanelAnalyticsSink(mixpanel, screenEvent, onIdentityChange = recorder::identify)
+
+        return MixpanelSetup(UserSwitchSink(sink, userEnabled, switchCollection), recorder)
+    }
+}
+
+/** O destino do Mixpanel e a gravação de sessão dele, montados juntos pelo [MixpanelMonitoring.startWithReplay]. */
+public class MixpanelSetup(public val analytics: AnalyticsSink, public val recorder: SessionRecorder)
+
+/**
+ * Entra ou sai o usuário: [identify] ou [reset], e o `distinct_id` que fica depois vai a [onIdentityChange] (a gravação
+ * de sessão não acompanha o Mixpanel sozinha).
+ */
+internal fun applyUserId(
+    id: String?,
+    identify: (String) -> Unit,
+    reset: () -> Unit,
+    distinctId: () -> String,
+    onIdentityChange: (String) -> Unit
+) {
+    if (id == null) reset() else identify(id)
+
+    onIdentityChange(distinctId())
 }
 
 /**
@@ -56,7 +109,9 @@ internal fun syncStoredChoice(hasOptedOut: Boolean, userEnabled: Boolean, switch
 /** O único lugar que conhece o SDK do Mixpanel. */
 public class MixpanelAnalyticsSink(
     private val mixpanel: MixpanelAPI,
-    private val screenEvent: MixpanelScreenEvent = MixpanelScreenEvent.STANDARD
+    private val screenEvent: MixpanelScreenEvent = MixpanelScreenEvent.STANDARD,
+    /** O `distinct_id` depois de cada [setUserId]: a gravação de sessão o recebe. */
+    private val onIdentityChange: (String) -> Unit = {}
 ) : AnalyticsSink {
     override fun log(name: String, parameters: Map<String, Any>): Unit = mixpanel.track(name, JSONObject(mixpanelProperties(parameters)))
 
@@ -86,7 +141,7 @@ public class MixpanelAnalyticsSink(
      * para a próxima pessoa no aparelho não contar como a anterior.
      */
     override fun setUserId(id: String?) {
-        if (id == null) mixpanel.reset() else mixpanel.identify(id)
+        applyUserId(id, mixpanel::identify, mixpanel::reset, { mixpanel.distinctId }, onIdentityChange)
     }
 }
 
