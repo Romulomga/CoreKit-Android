@@ -53,6 +53,9 @@ public object MixpanelMonitoring {
      * mesma identidade (o `identify` e o `reset` do destino chegam a ela).
      *
      * @param replayOverMobileData `false` (o padrão do SDK) só envia no Wi-Fi; `true` envia também nos dados móveis.
+     * @param maskAllText `true` (o padrão do SDK) cobre todo texto, e o vídeo só mostra o desenho da tela; `false` deixa o
+     *   texto fixo legível, e todo dado da pessoa nas telas gravadas leva [sessionReplaySensitive]. Imagem e WebView
+     *   ficam cobertas sempre.
      */
     public fun startWithReplay(
         context: Context,
@@ -60,12 +63,13 @@ public object MixpanelMonitoring {
         collect: Boolean,
         userEnabled: Boolean = true,
         screenEvent: MixpanelScreenEvent = MixpanelScreenEvent.STANDARD,
-        replayOverMobileData: Boolean = false
+        replayOverMobileData: Boolean = false,
+        maskAllText: Boolean = true
     ): MixpanelSetup {
         if (!collect || token.isNullOrEmpty()) return MixpanelSetup(NoopAnalyticsSink, NoopSessionRecorder)
 
         val mixpanel = MixpanelAPI.getInstance(context, token, !userEnabled, true)
-        val engine = MixpanelReplayEngine(context, token, mixpanel.distinctId, wifiOnly = !replayOverMobileData)
+        val engine = MixpanelReplayEngine(context, token, mixpanel.distinctId, wifiOnly = !replayOverMobileData, maskAllText)
         val recorder = GatedSessionRecorder(engine, userEnabled)
         val switchCollection = { enabled: Boolean ->
             if (enabled) mixpanel.optInTracking() else mixpanel.optOutTracking()

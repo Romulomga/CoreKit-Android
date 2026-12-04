@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.20 - 2026-12-04
+
+- `mixpanel`: `startWithReplay(…, maskAllText)`. O padrão (`true`) é a máscara do SDK, que cobre todo texto: no Homer
+  o vídeo do cadastro só mostrava blocos, sem dizer a tela nem o campo (conferido no aparelho, 04/12). Com `false`, o
+  texto fixo aparece e só imagem e WebView ficam cobertas; o app esconde todo dado da pessoa com
+  `sessionReplaySensitive`. Nada muda para quem não passa o parâmetro.
+- Gêmeo no iOS: o mesmo parâmetro (`autoMaskedViews` sem `.text`).
+
 ## 0.1.19 - 2026-12-04
 
 Gravação de sessão do Mixpanel, aprovada pelo dono em 04/12 para o cadastro do Homer. Tudo é acréscimo: o

@@ -1,6 +1,7 @@
 package io.github.romulomga.corekit.mixpanel
 
 import androidx.test.core.app.ApplicationProvider
+import com.mixpanel.android.sessionreplay.sensitive_views.AutoMaskedView
 import io.github.romulomga.corekit.analytics.NoopAnalyticsSink
 import io.github.romulomga.corekit.analytics.NoopSessionRecorder
 import org.junit.Assert.assertEquals
@@ -83,6 +84,12 @@ class MixpanelSessionReplayTest {
         recorder.start()
 
         assertEquals(listOf("start"), engine.calls)
+    }
+
+    @Test
+    fun theSdkMaskCoversAllTextByDefaultAndOnlyImagesAndWebViewsWhenTheAppMasksThePersonsData() {
+        assertEquals(setOf(AutoMaskedView.Text, AutoMaskedView.Image, AutoMaskedView.Web), autoMaskedViews(maskAllText = true))
+        assertEquals(setOf(AutoMaskedView.Image, AutoMaskedView.Web), autoMaskedViews(maskAllText = false))
     }
 
     @Test

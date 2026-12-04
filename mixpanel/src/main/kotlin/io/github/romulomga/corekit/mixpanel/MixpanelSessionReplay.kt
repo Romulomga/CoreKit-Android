@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import com.mixpanel.android.sessionreplay.MPSessionReplay
 import com.mixpanel.android.sessionreplay.extensions.mpReplaySensitive
 import com.mixpanel.android.sessionreplay.models.MPSessionReplayConfig
+import com.mixpanel.android.sessionreplay.sensitive_views.AutoMaskedView
 import io.github.romulomga.corekit.analytics.SessionRecorder
 
 /**
@@ -46,16 +47,32 @@ internal class GatedSessionRecorder(private val engine: ReplayEngine, enabled: B
 }
 
 /**
- * O `MPSessionReplay`: nunca começa sozinho (`recordingSessionsPercent = 0`), só quando o app pede; a máscara é a padrão
- * do SDK (texto, imagem e WebView). A inicialização é assíncrona: um [start] antes de ela terminar não grava.
+ * O que a máscara automática do SDK cobre: com [maskAllText], todo texto, imagem e WebView (o padrão do SDK); sem ele, o
+ * texto fixo da tela aparece e só imagem e WebView ficam cobertas, e o dado da pessoa é escondido pelo app com
+ * [sessionReplaySensitive].
  */
-internal class MixpanelReplayEngine(context: Context, token: String, distinctId: String, wifiOnly: Boolean) : ReplayEngine {
+internal fun autoMaskedViews(maskAllText: Boolean): Set<AutoMaskedView> {
+    val always = setOf(AutoMaskedView.Image, AutoMaskedView.Web)
+
+    return if (maskAllText) setOf(AutoMaskedView.Text) + always else always
+}
+
+/**
+ * O `MPSessionReplay`: nunca começa sozinho (`recordingSessionsPercent = 0`), só quando o app pede. A inicialização é
+ * assíncrona: um [start] antes de ela terminar não grava.
+ */
+internal class MixpanelReplayEngine(context: Context, token: String, distinctId: String, wifiOnly: Boolean, maskAllText: Boolean) :
+    ReplayEngine {
     init {
         MPSessionReplay.initialize(
             context.applicationContext,
             token,
             distinctId,
-            MPSessionReplayConfig(wifiOnly = wifiOnly, recordingSessionsPercent = 0.0)
+            MPSessionReplayConfig(
+                wifiOnly = wifiOnly,
+                recordingSessionsPercent = 0.0,
+                autoMaskedViews = autoMaskedViews(maskAllText)
+            )
         )
     }
 
