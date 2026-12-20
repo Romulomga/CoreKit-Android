@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.21 - 2026-12-20
+
+Três correções de rastreamento achadas na auditoria do GA4 do ReciboJa (20/12), onde o Android grava na mesma
+propriedade do iOS.
+
+- `firebase`: o relato automático de tela do Firebase fica desligado no manifesto do módulo
+  (`google_analytics_automatic_screen_reporting_enabled = false`). Ligado, cada Activity (a `MainActivity`, a do Play
+  Billing) gerava um `screen_view` sem nome: um quarto das telas do ReciboJa chegava como `(not set)`. A tela continua
+  sendo relatada pelo app, com o nome dela. O app que quiser o automático troca com `tools:replace`. Gêmeo do
+  `FirebaseAutomaticScreenReportingEnabled: false` do iOS.
+- `firebase`: `FirebaseMonitoring.start(…, collectInTestLab = false)` não coleta num aparelho do Firebase Test Lab
+  (`FirebaseMonitoring.isTestLab`). O relatório de pré-lançamento da Play roda o build de loja ali a cada versão
+  enviada, e o robô virava usuário: um Pixel 6 com 75 toques em "restaurar backup", um emulador com dezenas de
+  `products_load_failed`. Só do Android.
+- `core` + `firebase`: `Distribution` (`play_store` | `other_store` | `sideload`, pelo instalador do APK) e
+  `FirebaseMonitoring.start(…, distributionProperty = "distribution")`, que grava a propriedade de usuário toda vez
+  que a coleta liga (com a chave do usuário desligada, espera ela ligar). O APK instalado à mão (o celular de quem
+  testa, um agente) deixa de se misturar à base. `null` não manda. Gêmeo do `Distribution` do CoreKit iOS 0.1.30: o
+  nome da propriedade é o mesmo; os valores são os de cada loja (a faixa de teste interna da Play instala pelo mesmo
+  instalador da produção, então não há o `testflight` do iOS).
+
 ## 0.1.20 - 2026-12-04
 
 - `mixpanel`: `startWithReplay(…, maskAllText)`. O padrão (`true`) é a máscara do SDK, que cobre todo texto: no Homer

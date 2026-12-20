@@ -2,11 +2,14 @@ package io.github.romulomga.corekit.firebase
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.github.romulomga.corekit.analytics.AnalyticsSink
+import io.github.romulomga.corekit.analytics.Distribution
 import io.github.romulomga.corekit.analytics.NoopAnalyticsSink
 import io.github.romulomga.corekit.analytics.PurchaseRevenue
 import io.github.romulomga.corekit.analytics.UserSwitchSink
@@ -21,19 +24,34 @@ public object FirebaseMonitoring {
      * [userEnabled] é a chave "Enviar estatísticas" que o app guarda: desligada, nada sai do aparelho desde a abertura.
      * O destino devolvido é um `UserSwitchSink`: `setCollectionEnabled` liga e desliga os dois SDKs depois, e o erro
      * vai sem a mensagem.
+     *
+     * Num aparelho do Firebase Test Lab nada é coletado, a menos que [collectInTestLab] peça: o relatório de
+     * pré-lançamento da Play roda o build de loja ali a cada versão enviada, e o robô dele virava usuário (um Pixel com
+     * 75 toques no mesmo botão, um emulador com dezenas de falhas da loja de compras).
+     *
+     * Com a coleta ligada, [distributionProperty] (uma propriedade de usuário) diz de onde veio o APK (`Distribution`),
+     * e vale de novo toda vez que a chave do usuário volta a ligar. `null` não manda.
      */
-    public fun start(context: Context, collect: Boolean, userEnabled: Boolean = true): AnalyticsSink {
+    public fun start(
+        context: Context,
+        collect: Boolean,
+        userEnabled: Boolean = true,
+        distributionProperty: String? = Distribution.DEFAULT_PROPERTY,
+        collectInTestLab: Boolean = false
+    ): AnalyticsSink {
         if (FirebaseApp.getApps(context).isEmpty()) return NoopAnalyticsSink
 
+        val collects = collect && (collectInTestLab || !isTestLab(context))
         val analytics = FirebaseAnalytics.getInstance(context)
-        val switchCollection = { enabled: Boolean ->
+        val distribution = distributionProperty?.let { it to Distribution.fromInstaller(installer(context)) }
+        val switchCollection = collectionSwitch(distribution, analytics::setUserProperty) { enabled ->
             analytics.setAnalyticsCollectionEnabled(enabled)
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enabled
         }
 
-        switchCollection(collect && userEnabled)
+        switchCollection(collects && userEnabled)
 
-        return if (collect) UserSwitchSink(FirebaseAnalyticsSink(context), userEnabled, switchCollection) else NoopAnalyticsSink
+        return if (collects) UserSwitchSink(FirebaseAnalyticsSink(context), userEnabled, switchCollection) else NoopAnalyticsSink
     }
 
     /**
@@ -53,7 +71,32 @@ public object FirebaseMonitoring {
         null
     }
 
+    /** Se o app roda num aparelho do Firebase Test Lab (o relatório de pré-lançamento da Play usa o mesmo). */
+    public fun isTestLab(context: Context): Boolean = Settings.System.getString(context.contentResolver, TEST_LAB_SETTING) == "true"
+
+    private fun installer(context: Context): String? = try {
+        context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
     private const val DEBUG_VIEW_PROPERTY = "debug.firebase.analytics.app"
+
+    private const val TEST_LAB_SETTING = "firebase.test.lab"
+}
+
+/**
+ * A chave de coleta dos SDKs, que ao ligar grava a [distribution]: dada antes, com a coleta desligada, a propriedade não
+ * ficaria (o `UserSwitchSink` só reentrega o id).
+ */
+internal fun collectionSwitch(
+    distribution: Pair<String, Distribution>?,
+    setUserProperty: (String, String) -> Unit,
+    switchSdks: (Boolean) -> Unit
+): (Boolean) -> Unit = { enabled ->
+    switchSdks(enabled)
+
+    if (enabled) distribution?.let { (name, value) -> setUserProperty(name, value.value) }
 }
 
 /**

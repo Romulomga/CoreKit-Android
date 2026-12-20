@@ -27,7 +27,9 @@ tem o mesmo nome e a mesma regra nas duas.
   chave do usuário; junto do Firebase, num `CompositeAnalyticsSink`. Super properties e `people.set` com o tipo de cada
   valor; o formato do evento de tela é do app (`MixpanelScreenEvent`).
 - `firebase`: `FirebaseMonitoring.start` e `FirebaseAnalyticsSink` (Analytics + Crashlytics atrás do `AnalyticsSink` do
-  `core`, com a coleta desligada fora do build de loja), `FirebaseMonitoring.isDebugViewEnabled`.
+  `core`, com a coleta desligada fora do build de loja e no Firebase Test Lab), `FirebaseMonitoring.isDebugViewEnabled`,
+  `FirebaseMonitoring.isTestLab`. Grava a propriedade de usuário `distribution` (`Distribution`, do `core`: `play_store`,
+  `other_store` ou `sideload`) e desliga o `screen_view` automático do Firebase no manifesto do módulo.
 - `review`: `StoreReview.request` (In-App Review); a trava de frequência `ReviewGate` fica no `core`.
 - `database`: `KeepCorruptDatabaseFactory`, para o Room não deixar o Android apagar um banco corrompido.
 - `network`: OkHttp, gêmeo do `CoreKitNetwork` do iOS. `AuthInterceptor` (token lido a cada request, no cabeçalho e

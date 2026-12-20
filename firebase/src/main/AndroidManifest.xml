@@ -5,4 +5,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application>
+        <!-- A tela é relatada pelo app, com o nome dela. Ligado, o Firebase manda um screen_view sem nome a cada
+             Activity (MainActivity, a do Play Billing): um quarto das telas do ReciboJa chegava como "(not set)". O
+             app que quiser o automático troca com tools:replace. Gêmeo do FirebaseAutomaticScreenReportingEnabled. -->
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+    </application>
 </manifest>
