@@ -17,7 +17,9 @@ here. CoreKit does not depend on DSKit.
   rule on both (`Entitlement` with an unknown state, `ReviewGate`, `CollectionPolicy`, the navigator that doesn't push
   the same destination twice), and a change to a shared concept is evaluated on the other side in the same round.
   Android-only problems (Activity recreation, process death) stay here alone, and that is said.
-- **minSdk 30**, compileSdk 37, JDK 21. AGP/Kotlin must match DSKit-Android and the apps (an `includeBuild` is one build).
+- **minSdk 26** (owner, 2026-12-21; it was 30), the same as DSKit-Android, so an app can reach Android 8 (Homer does);
+  each app keeps its own minimum. compileSdk 37, JDK 21. AGP/Kotlin must match DSKit-Android and the apps (an
+  `includeBuild` is one build).
 - **Modules**: `:core` (pure Kotlin), `:compose` (Android + Compose), `:testing` (fakes and rules). Pieces that pull a
   heavy SDK get their own module so an app takes only what it uses: `:billing` (Play Billing), `:firebase` (Analytics +
   Crashlytics), `:review` (Play In-App Review), `:database` (the SQLite open-helper factory that keeps a corrupted file

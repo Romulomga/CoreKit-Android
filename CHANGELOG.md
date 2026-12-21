@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.22 - 2026-12-21
+
+- Os módulos Android (`billing`, `compose`, `database`, `firebase`, `mixpanel`, `network`, `review`, `sync`) passam do
+  minSdk 30 para o 26, o mesmo do DSKit-Android. O Homer leva o app ao Android 8, e o merge do manifesto recusa uma
+  biblioteca com mínimo maior que o do app. Nenhuma API pública mudou, e cada app continua com o próprio mínimo.
+- `firebase`: o instalador da `Distribution` vem do `InstallSourceInfo` só do Android 11 em diante; até o 10, da
+  chamada antiga, que devolve o mesmo pacote. Sem isso, ligar a coleta derrubaria o app no Android 8 a 10. Foi o único
+  achado do lint de API (`NewApi`, `InlinedApi`) com o mínimo em 26 nos oito módulos.
+- Só do Android.
+
 ## 0.1.21 - 2026-12-20
 
 Três correções de rastreamento achadas na auditoria do GA4 do ReciboJa (20/12), onde o Android grava na mesma

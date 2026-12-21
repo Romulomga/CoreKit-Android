@@ -1,6 +1,7 @@
 package io.github.romulomga.corekit.firebase
 
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.github.romulomga.corekit.analytics.Distribution
@@ -11,6 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class CollectionGuardsTest {
@@ -23,6 +26,23 @@ class CollectionGuardsTest {
         Settings.System.putString(context.contentResolver, "firebase.test.lab", "true")
 
         assertTrue(FirebaseMonitoring.isTestLab(context))
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.Q])
+    fun `up to Android 10 the installer comes from the old call, which has no InstallSourceInfo`() {
+        @Suppress("DEPRECATION")
+        context.packageManager.setInstallerPackageName(context.packageName, "com.android.vending")
+
+        assertEquals("com.android.vending", FirebaseMonitoring.installer(context))
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.R])
+    fun `from Android 11 the installer comes from InstallSourceInfo`() {
+        shadowOf(context.packageManager).setInstallSourceInfo(context.packageName, "com.android.vending", "com.android.vending")
+
+        assertEquals("com.android.vending", FirebaseMonitoring.installer(context))
     }
 
     @Test

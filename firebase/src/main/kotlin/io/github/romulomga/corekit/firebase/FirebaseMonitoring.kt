@@ -3,6 +3,7 @@ package io.github.romulomga.corekit.firebase
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import com.google.firebase.FirebaseApp
@@ -74,9 +75,20 @@ public object FirebaseMonitoring {
     /** Se o app roda num aparelho do Firebase Test Lab (o relatório de pré-lançamento da Play usa o mesmo). */
     public fun isTestLab(context: Context): Boolean = Settings.System.getString(context.contentResolver, TEST_LAB_SETTING) == "true"
 
-    private fun installer(context: Context): String? = try {
-        context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    /**
+     * O pacote que instalou o app. O `InstallSourceInfo` só existe do Android 11 em diante; até o 10, a chamada antiga
+     * devolve o mesmo instalador (sem ela, o app no Android 8 a 10 cairia ao ligar a coleta).
+     */
+    internal fun installer(context: Context): String? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getInstallerPackageName(context.packageName)
+        }
     } catch (_: PackageManager.NameNotFoundException) {
+        null
+    } catch (_: IllegalArgumentException) {
         null
     }
 
