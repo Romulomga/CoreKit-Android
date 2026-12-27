@@ -23,7 +23,8 @@ here. CoreKit does not depend on DSKit.
 - **Modules**: `:core` (pure Kotlin), `:compose` (Android + Compose), `:testing` (fakes and rules). Pieces that pull a
   heavy SDK get their own module so an app takes only what it uses: `:billing` (Play Billing), `:firebase` (Analytics +
   Crashlytics), `:review` (Play In-App Review), `:database` (the SQLite open-helper factory that keeps a corrupted file
-  instead of letting Android delete it).
+  instead of letting Android delete it), `:backup` (the backup file) and `:reminders` (local notifications), both since
+  2026-12-26 (owner): three apps had their own.
 - **v0.1 scope**: the base pieces below, Play Billing (`ProStore`), the analytics sink with the "debug never collects"
   rule, the store review prompt, and the common ktlint script (apps apply `CoreKit-Android/ktlint.gradle` instead of
   keeping a copy). Gradle convention plugins were left out on purpose: the three app build files differ in SDKs and
@@ -66,6 +67,8 @@ here. CoreKit does not depend on DSKit.
 | `FirebaseMonitoring`, `FirebaseAnalyticsSink` | firebase | The only place that knows the Firebase SDK; `screen_view` and `purchase` carry what GA4's reports read, like the iOS engine. |
 | `OfflineNetworkMonitor`, `offlineWhen` | network | The debug `offline` flag: nothing leaves, the updates never end (waiters keep waiting), and the flag is read per call because the monitor is built before the Activity reads it. |
 | `StoreReview` | review | Mark "asked" only after the Play call returned. |
+| `BackupWriter`, `BackupReader`, `BackupManifest` | backup | A backup file is whole or it isn't there; the manifest goes first and uncompressed, so a cut file is still "damaged", never "not a backup"; the reader works on its own copy and trusts nothing the zip says (sizes, checksums, names, duplicates). Whatever the writer writes, the reader's default limits accept. `from-ios.zip` in the tests is a real file from the iOS twin: change the format on both sides in the same round. |
+| `ReminderScheduler`, `ReminderScheduling` | reminders | The app hands over every reminder it wants; the old list leaves no trace. One inexact alarm for the next one, redone after a boot, a clock or zone change and an update; the list lives outside the system backup. Closing the permission question with Back is not a refusal. |
 
 iOS-only pieces in CoreKit 0.1.4, evaluated here on 2026-11-16: `AsyncStream.observing` (here, Room's `Flow` mapped to
 the screen state and collected with `stateInScreen`) and `eventually` (here, `runTest` and `MainDispatcherRule`).

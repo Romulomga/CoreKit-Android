@@ -42,6 +42,16 @@ tem o mesmo nome e a mesma regra nas duas.
   gravada na mesma transação do registro), `SyncEngine` (as mesmas regras do iOS, com `status: StateFlow`) e `SyncWork`
   (agendamento no WorkManager, único por nome, só com rede, espera crescente; o Worker é do app e devolve
   `engine.runAsWork()`).
+- `backup`: gêmeo do `CoreKitBackup` do iOS. O arquivo de backup, sem conhecer os dados do app: um zip comum com um
+  `BackupManifest` (formato, versão, data), que uma plataforma grava e a outra lê. `BackupWriter` grava inteiro ou não
+  grava, e diz que arquivo ficou de fora; `BackupReader` lê de uma cópia própria, confere tudo e separa "não é um backup",
+  "é de uma versão mais nova" e "está danificado" (`BackupReadException`), inclusive num arquivo cortado no caminho;
+  `BackupLimits` e `BackupFileName`. O que vai dentro, e como somar ao que já existe, é do app.
+- `reminders`: gêmeo do `CoreKitReminders` do iOS. Notificações locais a partir de uma lista só: o app entrega todo
+  lembrete que quer (`ReminderScheduler.replaceAll`), e nada do antigo sobra. Alarme não exato, sem permissão especial;
+  refaz sozinho ao reiniciar, trocar a hora ou o fuso e atualizar o app. `ReminderPermission`, `ReminderTap` (o que a
+  pessoa tocou) e `RecordingReminderScheduler` para os testes. O `Application` implementa o
+  `ReminderConfiguration.Provider` (canais e ícone).
 
 O `core` também traz `AnalyticsSink` (com `setUserId` para app com conta, `setCrashKey` e `addBreadcrumb` para o
 relatório de falha, nunca e-mail, nome nem o que o usuário digitou; `setUserProperties` com o tipo guardado em
@@ -73,6 +83,8 @@ corekit-compose = { module = "com.github.Romulomga.CoreKit-Android:compose", ver
 corekit-testing = { module = "com.github.Romulomga.CoreKit-Android:testing", version.ref = "corekit" }
 corekit-billing = { module = "com.github.Romulomga.CoreKit-Android:billing", version.ref = "corekit" }
 corekit-database = { module = "com.github.Romulomga.CoreKit-Android:database", version.ref = "corekit" }
+corekit-backup = { module = "com.github.Romulomga.CoreKit-Android:backup", version.ref = "corekit" }
+corekit-reminders = { module = "com.github.Romulomga.CoreKit-Android:reminders", version.ref = "corekit" }
 corekit-firebase = { module = "com.github.Romulomga.CoreKit-Android:firebase", version.ref = "corekit" }
 corekit-review = { module = "com.github.Romulomga.CoreKit-Android:review", version.ref = "corekit" }
 ```

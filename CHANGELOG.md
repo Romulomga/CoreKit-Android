@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.23 - 2026-12-26
+
+Backup por arquivo e lembretes, que três apps tinham cada um o seu (decisão do dono, 26/12). Tudo é acréscimo; os apps que
+já têm a própria versão mudam quando quiserem, cada um na sua sessão.
+
+- `backup` (módulo novo): `BackupWriter`, `BackupReader`, `BackupManifest`, `BackupEntry`, `BackupLimits`,
+  `BackupReadError`/`BackupReadException` e `BackupFileName`. Um zip comum, que o iOS lê e grava igual, com as fotos em
+  arquivos (nos apps, base64 dentro de um JSON só). Gravado com nome provisório e renomeado inteiro; uma foto que falta não
+  derruba o backup e volta na lista do que ficou de fora. O manifesto é a primeira entrada, sem compressão, para um arquivo
+  cortado ainda dizer de quem era. A leitura confere soma, tamanho declarado, nomes e repetidos, o que o `ZipFile` não faz.
+- `reminders` (módulo novo): `ReminderScheduler` (`replaceAll`, `permission`, `permissionAnswered`), `ReminderScheduling`,
+  `Reminder`, `ReminderChannel`, `ReminderConfiguration`, `ReminderPermission`, `ReminderTap` e
+  `RecordingReminderScheduler`. Alarme não exato para o próximo da lista; o manifesto do módulo traz o receptor e as
+  permissões `RECEIVE_BOOT_COMPLETED` e `POST_NOTIFICATIONS`, nunca a de alarme exato.
+- Gêmeos no CoreKit iOS 0.1.31. Só do Android: `permissionAnswered` (o pedido do sistema é da tela), os canais e o
+  receptor. Só do iOS: o limite de 64 pendentes, `requestPermission()` e `ReminderTime` (aqui, `LocalDateTime`).
+
 ## 0.1.22 - 2026-12-21
 
 - Os módulos Android (`billing`, `compose`, `database`, `firebase`, `mixpanel`, `network`, `review`, `sync`) passam do

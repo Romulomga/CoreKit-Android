@@ -43,4 +43,6 @@ include(
     ":network",
     ":mixpanel",
     ":sync",
+    ":backup",
+    ":reminders",
 )
