@@ -76,7 +76,10 @@ public class Navigator(
         stack.removeAt(stack.lastIndexOf(key))
     }
 
-    /** Volta para a raiz da aba aberta: tocar na aba já selecionada, como no iPhone. */
+    /**
+     * Volta para a raiz da aba aberta, sem perguntar nada a ninguém: para quando é o app que leva até lá (um atalho, um
+     * fluxo que acabou). O toque da pessoa na aba já aberta é o [rememberTabSelection].
+     */
     public fun popToRoot() {
         lastChangeWasTabSwitch = false
 

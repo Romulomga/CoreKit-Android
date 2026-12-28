@@ -5,6 +5,11 @@
 - `compose`: `Navigator.close(key)`, para a tela que gravou fechar a si mesma. O `goBack` tira o que estiver à frente: quem
   salvava e trocava de aba antes de a gravação acabar perdia a tela da outra aba, e o formulário já salvo continuava aberto.
   Acréscimo: troque o `goBack` por ele no fim de uma gravação. Só do Android: no iPhone cada tela fecha a si mesma.
+- `compose`: `rememberTabSelection(navigator)`, o toque da pessoa numa aba. Na que já está aberta, a tela de cima é ouvida
+  pelo voltar do sistema antes de a pilha ir à raiz, e o formulário com algo digitado pergunta se é para descartar. Com o
+  `popToRoot()` direto ele sumia calado. O `popToRoot()` não mudou, e continua para quando é o app que leva à raiz.
+  Acréscimo: troque o `if (destino == aberta) popToRoot() else navigateToTopLevel(destino)` por ele. Só do Android: no iPhone
+  o formulário é uma folha, que cobre as abas.
 
 ## 0.1.23 - 2026-12-26
 

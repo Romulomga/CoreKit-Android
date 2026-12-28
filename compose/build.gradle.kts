@@ -68,6 +68,8 @@ dependencies {
     testImplementation(project(":testing"))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.lifecycle.runtime.testing)
+    // O `NavDisplay` de verdade: é dele o voltar que o toque na aba usa.
+    testImplementation(libs.androidx.navigation3.ui)
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
 }

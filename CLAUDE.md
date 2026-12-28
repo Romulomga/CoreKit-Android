@@ -47,6 +47,7 @@ here. CoreKit does not depend on DSKit.
 | `GeneratedFiles.purge` | core | Shared files written to the cache are collected at process start. |
 | `SystemZoneClock` | core | One injected `Clock`; the zone always comes from it. |
 | `Navigator`, `NavigationState` | compose | One stack per tab, saved; the key already on top is not pushed again. A screen that saved closes itself with `close(key)`, never with `goBack`, which takes whatever is in front. |
+| `rememberTabSelection` | compose | The person's tap on a tab. On the open one, the screen on top is asked through the system's back before the stack goes to its root: a form with something typed asks first. `popToRoot` is for the app. |
 | `NavigableKey`, `Navigator.open` | compose | A link lands on the tab that owns the key (or the selected/start tab); the key already on top stays; a sheet on top closes first through `beforeRemove`. Twin of iOS's `Navigator.open`. |
 | `DeepLinkInbox`, `ReceiveDeepLinks` | core, compose | A link waits until the app says it may open (`holdLinks`) and is taken once (compare-and-clear): recreation and two shells never land it twice; `discardHeldLink` on session end. |
 | `NavigationDiagnostics`, `ReportVisibleRoute` | compose | The visible screen reaches analytics/crash reporter once per change, never again on Activity recreation (mark in the `ViewModelStoreOwner`); the name is the app's, never a class name or a key's `toString`. Twin of iOS's `NavigationDiagnostics`. |

@@ -14,7 +14,7 @@ tem o mesmo nome e a mesma regra nas duas.
   `SystemZoneClock`.
 - `compose`: Android + Compose. `Navigator`/`NavigationState` (Navigation 3; `Navigator.open` com `NavigableKey` leva
   uma chave à aba dona dela; `Navigator.close` fecha a tela que gravou, e não a que estiver à frente),
- `ReceiveDeepLinks`, `NavigationDiagnostics` + `ReportVisibleRoute` (a tela à vista
+  `rememberTabSelection` (tocar na aba aberta volta à raiz, e um formulário com algo digitado pergunta antes), `ReceiveDeepLinks`, `NavigationDiagnostics` + `ReportVisibleRoute` (a tela à vista
   para o analytics e o crash reporter, sem relato em dobro ao girar), `SavedDraft`, `processScoped`, `TrackOnce`,
   `LaunchedOnce` (a carga inicial da tela roda uma vez por entrada na pilha, e de novo só se foi cancelada),
   `TrackAppearance`, `ObserveEvents`.
