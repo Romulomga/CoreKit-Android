@@ -57,6 +57,25 @@ public class Navigator(
         }
     }
 
+    /**
+     * Fecha a tela de [key], e só ela, onde ela estiver. É o que a tela que gravou chama no fim: o [goBack] tira o que
+     * estiver à frente, e quem salva e troca de aba antes de a gravação acabar perdia a tela da outra aba, e ficava com o
+     * formulário já salvo aberto.
+     *
+     * À frente, fecha como no voltar (pelo `beforeRemove`). Em outra aba, ou embaixo de outra tela, sai calada. Se a mesma
+     * chave está em dois lugares, a que a pessoa está vendo. A raiz de uma aba nunca sai, e uma tela que já fechou não faz
+     * nada. Só do Android: no iPhone cada tela fecha a si mesma, pelo `dismiss` dela.
+     */
+    public fun close(key: NavKey) {
+        val inFront = state.currentStack
+
+        if (inFront.size > 1 && inFront.last() == key) return goBack()
+
+        val stack = (listOf(inFront) + state.backStacks.values).firstOrNull { it.lastIndexOf(key) > 0 } ?: return
+
+        stack.removeAt(stack.lastIndexOf(key))
+    }
+
     /** Volta para a raiz da aba aberta: tocar na aba já selecionada, como no iPhone. */
     public fun popToRoot() {
         lastChangeWasTabSwitch = false

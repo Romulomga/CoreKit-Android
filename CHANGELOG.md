@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24 - 2026-12-28
+
+- `compose`: `Navigator.close(key)`, para a tela que gravou fechar a si mesma. O `goBack` tira o que estiver à frente: quem
+  salvava e trocava de aba antes de a gravação acabar perdia a tela da outra aba, e o formulário já salvo continuava aberto.
+  Acréscimo: troque o `goBack` por ele no fim de uma gravação. Só do Android: no iPhone cada tela fecha a si mesma.
+
 ## 0.1.23 - 2026-12-26
 
 Backup por arquivo e lembretes, que três apps tinham cada um o seu (decisão do dono, 26/12). Tudo é acréscimo; os apps que
